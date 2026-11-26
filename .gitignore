@@ -1,0 +1,60 @@
+# competition data (dataset terms: competition use only) and everything derived from it
+data_raw/
+data_proc/
+tests/
+/tests
+submission*.csv
+submission*.npz
+
+# third-party binaries and networks: fetch with scripts/setup_katago.sh
+katago/*
+!katago/analysis.cfg
+!katago/an_fixed.cfg
+
+# experiment outputs: keep configs and curves, drop weights and big arrays
+runs/*.out
+runs/**/*.pt
+runs/**/*.npz
+runs/**/*.npy
+runs/**/model.txt
+runs/**/fake*.csv
+
+__pycache__/
+*.pyc
+
+# KataGo engine logs (written to the working directory)
+analysis_logs/
+
+# chain / rebuild logs (change constantly)
+logs/
+
+# third-party strength-estimator networks (GPL-3.0, rlg.iis.sinica.edu.tw/papers/strength-estimator): download, do not commit
+external/
+submissions/*
+!submissions/scores.csv
+
+# question-model weights of the rebuilds after 2026-11-07 (prefixes I, W, Y, Z, V, U and their N variants; about 0.75 GB a prefix):
+# rebuilt by experiments/chain_oid_sub.sh / chain_oid_sub_d2.sh; their configs (*_meta.json) are kept
+runs/**/agg_gbm[IWYZVUXTSR]_s*.txt
+runs/**/agg_gbm[IWYZVUXTSR]N_s*.txt
+
+# copies of chain scripts that were executed from runs/ (the originals are in experiments/)
+runs/*.sh
+
+# one-off stackers of closed experiments (weights) and harness completion markers
+runs/cv_ABC3end0/
+runs/cv_ABC3hsl0/
+runs/cv_ABC3main0/
+runs/cv_ABC3mid0/
+runs/cv_ABC3n0/
+runs/cv_ABC3open0/
+runs/cv_ABC3tonly0/
+runs/cv_ABNBC3d0_v5/
+runs/cv_ABNBC3o0/
+runs/*.done
+
+# local outputs: intermediate test predictions of every build (moved out of the repo root on 2026-11-25)
+outputs/
+
+# local metadata that Hugging Face writes into the target folder (hf download --local-dir ., upload_large_folder)
+.cache/

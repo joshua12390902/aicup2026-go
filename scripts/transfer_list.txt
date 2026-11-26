@@ -1,0 +1,13 @@
+data_raw/aicup2026_go_training.tar.xz
+data_raw/v11/aicup2026_go_training_v1.1.tar.xz
+data_proc
+katago/b18c384nbt-humanv0.bin.gz
+katago/kata1-b18c384nbt.bin.gz
+katago/bin/squashfs-root
+runs/v2_aug/best.pt
+runs/v3_opp/best.pt
+runs/v4_libs_ema/best.pt
+runs/stack_kata3
+runs/stack_kata3_nocnn
+runs/stack_kata_cnn
+runs/stack_kata_only

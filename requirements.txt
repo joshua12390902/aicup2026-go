@@ -1,0 +1,13 @@
+# Python packages used directly by the competition run (versions as in pip freeze of the virtual environment that ran every script; 2026-11-25).
+# Tested with: Ubuntu 24.04, Python 3.12.3, one NVIDIA L40S (46 GB, driver 550.144.03), CUDA 12.6, cuDNN 9.10.
+# PyTorch is the CUDA 12.6 build:  pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu126
+# KataGo v1.18.2 and its two networks are not Python packages: bash scripts/setup_katago.sh
+torch==2.14.1
+numpy==2.5.4
+pandas==3.1.0
+scipy==1.18.1
+lightgbm==4.7.0
+scikit-learn==1.9.1
+numba==0.68.1
+# only for docs/figures/make_architecture.py
+matplotlib==3.11.2
