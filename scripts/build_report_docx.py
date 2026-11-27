@@ -3,7 +3,7 @@ digits and symbols in Times New Roman; margins top/bottom 2.54 cm, left 3.17 cm,
   python -I scripts/build_report_docx.py [OUT_DIR=outputs/submission_package]
 Source: docs/competition_report.md (+ figures in docs/figures/). The header with the team members and the contact table ("作者聯絡資料表") hold personal data and
 are kept out of git: if outputs/report_private/header.md exists it replaces the block between <!-- HEADER ... --> and <!-- /HEADER -->, and
-outputs/report_private/contact.md is appended. Needs pandoc (3.x) only; the styles are set by editing the XML of pandoc's own output."""
+outputs/report_private/contact.json (team, score, rank, members: role, name_zh, name_en, dept_zh, dept_en, phone, email) is appended as the contact table. Needs pandoc (3.x) only; the styles are set by editing the XML of pandoc's own output."""
 import os, re, subprocess, sys, tempfile, zipfile
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(R)
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'outputs/submission_package'
@@ -14,9 +14,37 @@ FONTS = '<w:rFonts w:ascii="Times New Roman" w:eastAsia="DFKai-SB" w:hAnsi="Time
 md = open('docs/competition_report.md', encoding='utf-8').read()
 if os.path.exists(f'{PRIV}/header.md'):
     md = re.sub(r'<!-- HEADER.*?<!-- /HEADER -->', lambda m: open(f'{PRIV}/header.md', encoding='utf-8').read(), md, flags=re.S)
-if os.path.exists(f'{PRIV}/contact.md'):
-    md += '\n' + open(f'{PRIV}/contact.md', encoding='utf-8').read()
 md = re.sub(r'<!--.*?-->', '', md, flags=re.S)
+
+def contact_table(d):  # "作者聯絡資料表" as one 6-column table laid out like the official one, but fitted inside the text width (8408 twips)
+    from xml.sax.saxutils import escape
+    # fixed widths sized from Times New Roman 12 pt advance widths: col 2 fits TEAM_11818, col 4 "Computational", col 5 the phone number,
+    # col 6 the part of the e-mail before "@" (the address is broken before "@"; a whole address does not fit next to the other five columns)
+    W = [700, 1575, 1378, 1603, 1378, 1774]; assert sum(W) == 8408  # each about 5.5% wider than its longest unbreakable string + margins
+    line = lambda v: f'w:val="{v}" w:sz="{4 if v == "double" else 6}" w:space="0" w:color="000000"'
+    def cell(i, paras, shade=False, bottom='single', jc='center'):
+        ps = ''.join(f'<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="{jc}"/></w:pPr>'
+                     + '<w:r><w:br/></w:r>'.join(f'<w:r><w:t xml:space="preserve">{escape(s)}</w:t></w:r>' for s in p.split('\n')) + '</w:p>' for p in paras)
+        return (f'<w:tc><w:tcPr><w:tcW w:w="{W[i]}" w:type="dxa"/><w:tcBorders><w:top {line("single")}/><w:left {line("single")}/>'
+                f'<w:bottom {line(bottom)}/><w:right {line("single")}/></w:tcBorders>' + ('<w:shd w:val="clear" w:color="auto" w:fill="F2F2F2"/>' if shade else '')
+                + '<w:tcMar><w:top w:w="60" w:type="dxa"/><w:left w:w="50" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="50" w:type="dxa"/></w:tcMar>'
+                  f'<w:vAlign w:val="center"/></w:tcPr>{ps}</w:tc>')
+    row = lambda h, cells: f'<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="{h}"/><w:jc w:val="center"/></w:trPr>{"".join(cells)}</w:tr>'
+    rows = [row(725, [cell(0, ['隊伍名稱'], True, 'double'), cell(1, [d['team']], False, 'double'), cell(2, ['Private Leaderboard 成績'], True, 'double'),
+                      cell(3, [d['score']], False, 'double'), cell(4, ['Private Leaderboard 名次'], True, 'double'), cell(5, [d['rank']], False, 'double')]),
+            row(725, [cell(i, [s], True) for i, s in enumerate(['身分（隊長／隊員）', '姓名（中英）', '學校＋系所中文全稱', '學校＋系所英文全稱', '電話', 'E-mail'])])]
+    ms = d['members'] + [{'role': f'隊員{k}'} for k in range(1, 5)][:max(0, 5 - len(d['members']))]
+    for m in ms:
+        e = m.get('email', ''); e = e.replace('@', '\n@') if e else ''
+        rows.append(row(965 if m.get('name_zh') else 500, [cell(0, [m['role']], True), cell(1, [m.get('name_zh', ''), m.get('name_en', '')] if m.get('name_zh') else ['']),
+                    cell(2, [m.get('dept_zh', '')]), cell(3, [m.get('dept_en', '')]), cell(4, [m.get('phone', '')]), cell(5, [e])]))
+    return ('<w:tbl><w:tblPr><w:tblW w:w="8408" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/><w:tblLook w:val="0000"/></w:tblPr>'
+            f'<w:tblGrid>{"".join(f"<w:gridCol w:w=\"{w}\"/>" for w in W)}</w:tblGrid>{"".join(rows)}</w:tbl>')
+
+if os.path.exists(f'{PRIV}/contact.json'):
+    import json
+    md += ('\n\n```{=openxml}\n<w:p><w:r><w:br w:type="page"/></w:r></w:p>\n```\n\n## 作者聯絡資料表\n\n```{=openxml}\n'
+           + contact_table(json.load(open(f'{PRIV}/contact.json', encoding='utf-8'))) + '\n```\n')
 
 def style(xml, sid, ppr='', rpr=''):  # add or replace paragraph / run properties of one style
     m = re.search(rf'<w:style [^>]*w:styleId="{sid}".*?</w:style>', xml, re.S)
@@ -67,4 +95,4 @@ with tempfile.TemporaryDirectory() as tmp:
     os.makedirs(OUT, exist_ok=True); out = f'{OUT}/{NAME}'
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
         for n in zin.namelist(): z.writestr(n, files[n])
-print(out, os.path.getsize(out), 'bytes; private header', 'yes' if os.path.exists(f'{PRIV}/header.md') else 'no', '; contact table', 'yes' if os.path.exists(f'{PRIV}/contact.md') else 'no')
+print(out, os.path.getsize(out), 'bytes; private header', 'yes' if os.path.exists(f'{PRIV}/header.md') else 'no', '; contact table', 'yes' if os.path.exists(f'{PRIV}/contact.json') else 'no')
