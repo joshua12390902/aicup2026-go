@@ -90,8 +90,19 @@ with tempfile.TemporaryDirectory() as tmp:
             '<w:cols w:space="425"/></w:sectPr>')
     doc = re.sub(r'<w:sectPr\b[^>]*/>|<w:sectPr\b.*?</w:sectPr>', '', doc, flags=re.S)  # pandoc writes <w:sectPr />; keep exactly one
     doc = doc.replace('</w:body>', sect + '</w:body>'); assert doc.count('<w:sectPr') == 1
-    doc = re.sub(r'<w:rFonts [^>]*/>', '', doc)  # code spans etc. fall back to the style fonts
+    doc = re.sub(r'<w:rFonts [^>]*/>', '', doc)  # drop pandoc's own run fonts (code spans etc.)
+    # every run also names the fonts directly (not only through the styles), for converters that ignore style inheritance (e.g. some PDF converters)
+    doc = re.sub(r'<w:r>(?!<w:rPr>)', '<w:r><w:rPr>' + FONTS + '</w:rPr>', doc); doc = doc.replace('<w:r><w:rPr>', '<w:r><w:rPr>' + FONTS)
+    doc = doc.replace('<w:rPr>' + FONTS + FONTS, '<w:rPr>' + FONTS); assert '<w:r>' not in re.sub(r'<w:r><w:rPr>' + re.escape(FONTS), '', doc)
     files['word/document.xml'] = doc.encode('utf-8')
+    # font table: the declarations of the official template (DFKai-SB with its Chinese name 標楷體 and the Big5 charset), so that Word and PDF converters map
+    # the font even where it is installed only under its Chinese name; pandoc's own table does not list DFKai-SB at all
+    ft = files['word/fontTable.xml'].decode('utf-8'); ft = re.sub(r'<w:font w:name="(Times New Roman|DFKai-SB)">.*?</w:font>', '', ft, flags=re.S)
+    ft = ft.replace('</w:fonts>', '<w:font w:name="Times New Roman"><w:panose1 w:val="02020603050405020304"/><w:charset w:val="00"/><w:family w:val="roman"/>'
+                    '<w:pitch w:val="variable"/><w:sig w:usb0="E0002EFF" w:usb1="C000785B" w:usb2="00000009" w:usb3="00000000" w:csb0="000001FF" w:csb1="00000000"/></w:font>'
+                    '<w:font w:name="DFKai-SB"><w:altName w:val="標楷體"/><w:panose1 w:val="03000509000000000000"/><w:charset w:val="88"/><w:family w:val="script"/>'
+                    '<w:pitch w:val="fixed"/><w:sig w:usb0="00000003" w:usb1="080E0000" w:usb2="00000016" w:usb3="00000000" w:csb0="00100001" w:csb1="00000000"/></w:font></w:fonts>')
+    files['word/fontTable.xml'] = ft.encode('utf-8')
     os.makedirs(OUT, exist_ok=True); out = f'{OUT}/{NAME}'
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
         for n in zin.namelist(): z.writestr(n, files[n])
