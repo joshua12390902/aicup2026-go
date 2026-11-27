@@ -103,6 +103,10 @@ with tempfile.TemporaryDirectory() as tmp:
                     '<w:font w:name="DFKai-SB"><w:altName w:val="標楷體"/><w:panose1 w:val="03000509000000000000"/><w:charset w:val="88"/><w:family w:val="script"/>'
                     '<w:pitch w:val="fixed"/><w:sig w:usb0="00000003" w:usb1="080E0000" w:usb2="00000016" w:usb3="00000000" w:csb0="00100001" w:csb1="00000000"/></w:font></w:fonts>')
     files['word/fontTable.xml'] = ft.encode('utf-8')
+    # list numbers and bullets: pandoc gives them no run properties, so Word set the tab after them in its fallback font (Arial in the PDF)
+    nb = files['word/numbering.xml'].decode('utf-8'); nb = re.sub(r'<w:rPr>.*?</w:rPr>', '', nb, flags=re.S)
+    nb = re.sub(r'(<w:lvl [^>]*>.*?)(</w:lvl>)', lambda m: m.group(1) + '<w:rPr>' + FONTS + '</w:rPr>' + m.group(2), nb, flags=re.S)
+    files['word/numbering.xml'] = nb.encode('utf-8')
     os.makedirs(OUT, exist_ok=True); out = f'{OUT}/{NAME}'
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
         for n in zin.namelist(): z.writestr(n, files[n])
