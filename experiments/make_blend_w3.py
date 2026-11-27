@@ -27,6 +27,7 @@ for ref, ws in [(r.split(':')[0], (float(r.split(':')[1]), float(r.split(':')[2]
     assert (pd.read_csv(ref).set_index('question_id').pred_rank.loc[qid].values == lab(Qr)).all(); REFS[ref] = Qr; print(f'{ws}: reproduces {ref} (probabilities and answers)')
 qid, Q = blend(W)
 for c in [c for c in os.environ.get('W3_CMP', '').split(',') if c]:   # other submissions, compared through their own stored probabilities (no assertion)
+    if not os.path.exists(os.path.splitext(c)[0] + '_probs.npz'): print(f'  (comparison {c} skipped: its _probs.npz is not here)'); continue   # e.g. a rebuild from scratch
     zc = np.load(os.path.splitext(c)[0] + '_probs.npz'); assert (zc['qid'] == qid).all(); REFS[c] = zc['probs']
 ref = pd.read_csv('submission_qs.csv'); pred = dict(zip(qid, decide(Q)))
 pd.DataFrame({'question_id': ref.question_id, 'pred_rank': [LEVELS[int(pred[q])] for q in ref.question_id]}).to_csv(out, index=False); np.savez(os.path.splitext(out)[0] + '_probs.npz', qid=qid, probs=Q)

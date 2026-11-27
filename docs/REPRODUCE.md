@@ -7,7 +7,7 @@
 | 項目 | 我們使用的環境 | 說明 |
 |---|---|---|
 | 作業系統 | Ubuntu 24.04 | KataGo 使用 Linux x64 的 CUDA 版 |
-| GPU | 1 × NVIDIA L40S（46 GB），CUDA 12.6 | KataGo 抽取最多約 20 GB；全局辨識網路 m2 約 14–18 GB；CNN 約 8–13 GB |
+| GPU | 1 × NVIDIA L40S（48 GB），CUDA 12.6 | KataGo 抽取最多約 20 GB；全局辨識網路 m2 約 14–18 GB；CNN 約 8–13 GB |
 | CPU、記憶體 | 14 核、120 GB | |
 | 磁碟 | 約 80 GB | 資料、特徵、模型與各次建置的預測檔 |
 | Python | 3.12 | 套件與版本見 `requirements.txt` |
@@ -21,7 +21,7 @@ mkdir -p runs tests data_raw/v11
 curl -L -o data_raw/v11/aicup2026_go_training_v1.1.tar.xz \
   https://github.com/AILAB-NDHU/aicup2026-go-dataset/releases/download/v1.1/aicup2026_go_training_v1.1.tar.xz
 (cd data_raw/v11 && tar xf aicup2026_go_training_v1.1.tar.xz)      # → data_raw/v11/training/train_*.csv
-# 官方測試題 rank_prediction_test_public.csv、rank_prediction_test_private.csv 放到 tests/
+# 官方測試題 rank_prediction_test_public.csv、rank_prediction_test_private.csv（由 AI CUP 競賽平台下載）放到 tests/
 ```
 
 ## 3. 建立環境
@@ -55,7 +55,7 @@ python -I scripts/verify_final_submission.py
 同一個 repo 保存了全部模型權重、KataGo 與 CNN 特徵和各次建置的預測檔（約 78 GB）。全部下載後重建原本的符號連結：
 
 ```bash
-hf download penyi/aicup2026-go-artifacts --local-dir .
+hf download penyi/aicup2026-go-artifacts --local-dir . --exclude README.md --exclude .gitattributes   # 不覆蓋本 repo 的 README
 while IFS=$'\t' read -r link target; do ln -sfn "$target" "$link"; done < SYMLINKS.tsv
 ```
 
@@ -126,6 +126,7 @@ while IFS=$'\t' read -r link target; do ln -sfn "$target" "$link"; done < SYMLIN
 6. **身分辨識器**（RUNBOOK §1b、§1c）：
    ```bash
    export AICUP_PROC=$PWD/data_proc/v11
+   mkdir -p data_proc/exp/idnet                                    # 辨識器的權重與融合結果都寫在這裡
    for k in 0 1 2 3 4; do ID_D=384 ID_LAYERS=6 python -I experiments/idnet2.py t2 40 40 5 $k; done                  # 開局網路 t2
    for k in 0 1 2 3 4; do ID_AUX=1 ID_D=384 ID_LAYERS=6 ID_CPROTO=0 python -I experiments/idnet3.py t5 40 $k; done  # 開局網路 t5
    CHECK=1 python -I experiments/nbmid_feats.py                    # 中盤局部特徵（樸素貝氏）
@@ -144,17 +145,26 @@ while IFS=$'\t' read -r link target; do ln -sfn "$target" "$link"; done < SYMLIN
      bash runs/queue_wr.sh $1 $2 "$5 $6" > runs/queue_wr_$1_$5$6.out 2>&1
    done
    ```
-   `chain_r7.sh`、`chain_r8.sh`、`chain_r9.sh` 分別等 `runs/queue_wr_m2W_12.out` 與 `_34.out`、`runs/queue_wr_m2X_13.out` 與 `_24.out`、`runs/queue_wr_m2Y_13.out` 與 `_24.out` 裡的 `WR_DONE`，再檢查五折的權重都在。第 0 折開發時由先導試驗訓練（`experiments/queues/queue_p4v2.sh`、`queue_p4x.sh`、`queue_p4y.sh`），這裡單獨跑；開發時兩個佇列並行。`queue_wr.sh` 的第三個參數（折）不可省略：省略時一折都不訓練，卻照樣印出 `WR_DONE`。建置鏈也以較早版本的融合與 harness 結果為把關基準：第一條建置鏈 `chain_r6.sh` 的基準是較早的融合 `oid_t25nb.npz`、`oid_t25nbm12.npz` 與 harness 臂 `oid_m12r`，這些版本的指令在 RUNBOOK §1b、§1c。
+   `chain_r7.sh`、`chain_r8.sh`、`chain_r9.sh` 分別等 `runs/queue_wr_m2W_12.out` 與 `_34.out`、`runs/queue_wr_m2X_13.out` 與 `_24.out`、`runs/queue_wr_m2Y_13.out` 與 `_24.out` 裡的 `WR_DONE`，再檢查五折的權重都在。第 0 折開發時由先導試驗訓練（`experiments/queues/queue_p4v2.sh`、`queue_p4x.sh`、`queue_p4y.sh`），這裡單獨跑；開發時兩個佇列並行。`queue_wr.sh` 的第三個參數（折）不可省略：省略時一折都不訓練，卻照樣印出 `WR_DONE`。建置鏈也以較早版本的融合與 harness 結果為把關基準：第一條建置鏈 `chain_r6.sh` 的基準是較早的融合 `oid_t25nb.npz`、`oid_t25nbm12.npz` 與 harness 臂 `oid_m12r`，其中兩個融合檔是紅線檢查的輸入，必須先做出來（較早的 m1、m2 各訓練 20 輪：m1 每折 30–55 分鐘，m2 每折 1.5–2.8 GPU 小時）：
+   ```bash
+   python -I experiments/idnet_nbfuse.py t25nb t2:384:6,t5                                                            # → oid_t25nb.npz
+   for k in 0 1 2 3 4; do python -I experiments/midnet.py m1 20 $k; done
+   for k in 0 1 2 3 4; do MD_D=384 MD_LAYERS=6 MD_HID=1024 MD_K=96 python -I experiments/midnet2.py m2 20 $k; done
+   MID=m1,m2 MID_TTA=4 python -I experiments/idnet_nbfuse.py t25nbm12 t2:384:6,t5                                    # → oid_t25nbm12.npz
+   ```
+   harness 臂 `oid_m12r`（RUNBOOK §1c）不是必要的：沒有它，只有 `chain_r6.sh` 裡兩個比較用的程式（`oid_cmp.py`、`r5form_cmp.py`）報錯，建置照常進行。
 7. **建置鏈**：依序執行 `experiments/chain_r6.sh`（R6：m1、m2 訓練加長）、`chain_r7.sh`（R7：m2 第二個週期）、`chain_r8.sh`（R8：第三個週期，未採用）、`chain_r9.sh`（R9：第四個週期），輸出分別導到 `runs/chain_r6.out` 到 `runs/chain_r9.out`：
    ```bash
    for r in 6 7 8 9; do bash experiments/chain_r$r.sh > runs/chain_r$r.out 2>&1; done
    ```
    每條鏈融合五個辨識器、做把關檢查、在 harness 上配對比較、重建通道與題目模型。每一版以當時採用中的版本作比較基準（R8 沒有通過，所以 `chain_r9.sh` 對照 `chain_r7.sh` 的版本），也以較早版本的融合與 harness 臂為把關基準；R8 的融合與 harness 結果也是 `chain_r9.sh` 紅線與比較的輸入，所以不能跳過。`chain_r9.sh` 最後呼叫 `experiments/chain_mt_build.sh`，產生多任務集合式 Transformer 一族與最後的混合 `submission_d1qr5.csv`。
-8. **驗證**：`python -I scripts/verify_final_submission.py`（同第 4 節）。
+8. **驗證**：`python -I scripts/verify_final_submission.py . submission_d1qr5.csv` 檢查混合公式能重現建置寫出的檔；要和上傳檔逐題比對，需要第 4 節的 Hugging Face 檔案（`python -I scripts/verify_final_submission.py . submissions/2026-11-21_pub0.8427_d1qr5_*.csv`）。
+
+   從頭重跑時，紀錄檔裡會出現幾個可以忽略的錯誤：它們來自只作比較或診斷用、讀取開發期間較早檔案的步驟，不影響建置。包括 `chain_r6.sh` 的 precheck 第四段（`submission_d1qu2.csv`）與 harness 臂 `oid_m12r`、`chain_qset_sub.sh`／`chain_dx_qset.sh`／`chain_dx_sub.sh` 裡和 `submission_c3x.csv` 的比較、`chain_opp_sub.sh` 的 `data_proc/fake_test` 與 `submission_blendUN.csv`。
 
 成本：KataGo 分析約 45 小時，CNN 約 6 小時，辨識網路約 80–90 GPU 小時，四條建置鏈各約 3.5–4 小時。
 
-從頭重跑的結果會非常接近、但不一定逐題相同：KataGo 的隨機對稱抽取不受我們的種子控制，GPU 上的神經網路訓練也不保證逐位元相同（競賽報告 7.5）。要得到與上傳檔完全相同的答案，請用第 5 節保存的特徵與權重。
+從頭重跑的結果會非常接近、但不一定逐題相同：KataGo 的隨機對稱抽取不受我們的種子控制，GPU 上的神經網路訓練也不保證逐位元相同（競賽報告柒的最後一段）。要得到與上傳檔完全相同的答案，請用第 5 節保存的特徵與權重。
 
 **串接腳本的等待條件。** 腳本以 `until` 迴圈等待前一步的紀錄檔出現完成標記（或等某個檔案出現）。重現時照表把輸出導到這些檔名（上面的指令已照做），或在對應步驟完成後寫入標記，或刪掉與重現無關的等待行。
 
@@ -173,5 +183,5 @@ while IFS=$'\t' read -r link target; do ln -sfn "$target" "$link"; done < SYMLIN
 | `experiments/chain_r6.sh` | `runs/queue_m1L.out` 的 `M1L_ALL_DONE` | 開發時由 `experiments/queues/queue_m1L.sh` 寫出 | m1L、m2L 五折訓練完後寫入標記（第 6 步） |
 | `experiments/chain_r7.sh` | `runs/queue_wr_m2W_12.out`、`runs/queue_wr_m2W_34.out` 的 `WR_DONE` | `queue_wr.sh m2W` 的輸出（第 6 步） | 照第 6 步的檔名輸出 |
 | `experiments/chain_r8.sh` | `runs/chain_r7.out` 的 `R7_BUILT`（或 `R7 not built`）；`runs/queue_wr_m2X_13.out`、`_24.out` 的 `WR_DONE` | `chain_r7.sh` 的輸出（第 7 步）；`queue_wr.sh m2X`（第 6 步） | 照第 6、7 步的檔名輸出 |
-| `experiments/chain_r9.sh` | `runs/chain_r8.out` 的 `R8_BUILT`（或 `R8 not built`）；`runs/queue_wr_m2Y_13.out`、`_24.out` 的 `WR_DONE` | `chain_r8.sh` 的輸出（第 7 步）；`queue_wr.sh m2Y`（第 6 步） | 照第 6、7 步的檔名輸出；R8 的結果也是 R9 的輸入，不能跳過 |
+| `experiments/chain_r9.sh` | `runs/chain_r8.out` 的 `R8_BUILT`（或 `R8 not built`，或 R8 中途停下時的 `***`）；`runs/queue_wr_m2Y_13.out`、`_24.out` 的 `WR_DONE` | `chain_r8.sh` 的輸出（第 7 步）；`queue_wr.sh m2Y`（第 6 步） | 照第 6、7 步的檔名輸出；R8 的結果也是 R9 的輸入，不能跳過 |
 | `chain_r6.sh`–`chain_r9.sh` 的中段 | `runs/chain_oid_h2_<通道>.out` 的 `OID_H_CHANNEL_DONE` | 同一條鏈在背景啟動的 `experiments/chain_oid_h2.sh` | 不需處理 |

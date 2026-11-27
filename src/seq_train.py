@@ -1,7 +1,7 @@
 """Move-sequence Transformer on the per-move KataGo outputs (src/seq_data.py): one token per move (both sides), Transformer encoder,
 [CLS | mean of the target player's tokens | mean of the opponent's tokens] -> 10 rank logits per game.
 Fold-crossed over players with the stacker's folds (runs/cv_AB_v5/folds.csv), so the per-game outputs are out-of-fold and can be stacker
-features; the fold models are averaged at test time (src/seq_predict.py). Inside each fold 10% of the training players are held out to pick
+features (not adopted; no test-time script was kept). Inside each fold 10% of the training players are held out to pick
 the epoch (EMA weights, lowest log-loss); the held-out fold itself is only reported.
   python src/seq_train.py --name seq1 --data data_proc/seq/AB.npz [--epochs 20 --d 192 --layers 4 --bs 128 --lr 5e-4] [--only-fold 0]
 Writes runs/<name>/fold<f>.pt, oof.npz (key, logits, label, player, fold), history.csv, log.txt."""

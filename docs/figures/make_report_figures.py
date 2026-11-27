@@ -64,7 +64,7 @@ for lo, hi, _ in bins:
     m = (D.cid >= lo) & (D.cid <= hi); sh.append(m.mean()); s0.append(D.sc0[m].mean()); s1.append(D.sc1[m].mean())
 f, ax = plt.subplots(figsize=(6.3, 3.0)); x = np.arange(len(bins)); w = .38
 ax.bar(x - w / 2, s0, w, color='#9aa5b1', label='不用對手身分通道'); ax.bar(x + w / 2, s1, w, color='#2f6f9f', label='使用對手身分通道')
-for xx, a, b, s in zip(x, s0, s1, sh): ax.text(xx, max(a, b) + .01, f'{100 * s:.0f}%', ha='center', fontsize=8, color='#444')
+for xx, a, b, s in zip(x, s0, s1, sh): ax.text(xx, max(a, b) + .01, f'{100 * s:.1f}%' if s < .1 else f'{100 * s:.0f}%', ha='center', fontsize=8, color='#444')
 ax.set_xticks(x, [b[2] for b in bins]); ax.set_ylim(.6, .92); ax.set_xlabel('題目內認出對手（後驗 > 0.5）的局數；長條上方為題目比例'); ax.set_ylabel('驗證分數')
 ax.legend(frameon=False, loc='upper left', fontsize=9); f.tight_layout(); f.savefig(f'{OUT}/fig3_identified.png', dpi=300); plt.close(f)
 for (lo, hi, n), a, b, s in zip(bins, s0, s1, sh): print(f'identified {n:>4}: share {s:.3f} without {a:.3f} with {b:.3f}')
@@ -91,3 +91,11 @@ print('\n| 例子 | 真實段位 | 不用通道 | 使用通道（最大機率）
 for name, d in kinds:
     r = d.iloc[0]; cnt = pd.Series([L[v] for v in r.opp]).value_counts().reindex(L).dropna().astype(int)
     print(f"| {name} | {L[r.y]} | {L[r.a0]} | {L[r.a1]}（{r.mx:.2f}） | {r.cid}/10 | {'、'.join(f'{k}×{v}' for k, v in cnt.items()) or '—'} |")
+
+# Numbers quoted in chapter 6 (陸) besides the figures: calibration of the final form, and the channel gain inside each question size
+P = np.stack(D.p1.values); prior = np.bincount(D.y.values, minlength=10) / len(D)
+print('calibration: max |mean probability - label share| =', f'{np.abs(P.mean(0) - prior).max():.4f}')
+print(f'share of questions with 6-19 games: {(~D.n.isin([5, 10, 15, 20])).mean():.3f}')
+D['g'] = D.sc1 - D.sc0; D['idb'] = pd.cut(D.cid / D.n, [-.01, .25, .5, .75, 1.01], labels=['<25%', '25-50%', '50-75%', '>=75%'])
+print('channel gain by question size x share of games with an identified opponent:')
+print(D[D.n.isin([5, 10, 15, 20])].pivot_table(index='n', columns='idb', values='g', aggfunc='mean', observed=False).round(3).to_string())

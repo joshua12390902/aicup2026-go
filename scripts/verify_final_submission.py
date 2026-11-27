@@ -1,6 +1,12 @@
 """Rebuild the answers of the final submission (submission_d1qr5.csv, private leaderboard 0.8238) from the 48 saved per-model test probability files and
 compare them with the uploaded file. Reads only saved outputs; trains and predicts nothing.
   python -I scripts/verify_final_submission.py [PRED_DIR=outputs/predictions] [UPLOADED=submissions/2026-11-21_pub0.8427_d1qr5_...csv]
+    downloaded from the private Hugging Face repo (docs/REPRODUCE.md section 4): the defaults;
+    after a rebuild from scratch (docs/REPRODUCE.md section 6): python -I scripts/verify_final_submission.py . submission_d1qr5.csv
+    (checks that the blend reproduces the file the build wrote; a rebuild is not guaranteed to match the uploaded file answer for answer).
+The 48 files: PRED_DIR/submission_<P><G>_probs.npz with P in agg_gbmR, agg_gbmRN, qsetR, qsetRN, qsetRM, qsetRMN and G in D2, D2b, D1, D1b, C3, C3b, C1, F
+  (6 x 8). Written by experiments/chain_oid_sub.sh (the first four P for D1, D1b, C3, C3b, C1, F), experiments/chain_oid_sub_d2.sh (the first four P for
+  D2, D2b) and experiments/chain_mt_build.sh (qsetRM, qsetRMN for all eight G), all called from experiments/chain_r9.sh.
 Blend (experiments/make_blend_w3.py, the last step of experiments/chain_mt_build.sh):
   families: question GBM .4 (agg_gbmR, agg_gbmRN), set Transformer .3 (qsetR, qsetRN), multi-task set Transformer .3 (qsetRM, qsetRMN); the two members of a family
   (questions of 1..20 games / of 5, 10, 15, 20 games) weigh the same;
@@ -20,7 +26,7 @@ FAMILIES = [(.4, ['agg_gbmR', 'agg_gbmRN']), (.3, ['qsetR', 'qsetRN']), (.3, ['q
 GROUPS = [(1., ['D2', 'D2b']), (2., ['D1', 'D1b']), (1., ['C3', 'C3b']), (1., ['C1']), (1., ['F'])]
 need = [f'{PRED}/submission_{m}{t}_probs.npz' for _, ms in FAMILIES for m in ms for _, ts in GROUPS for t in ts]
 miss = [f for f in need if not os.path.exists(f)]
-if miss: sys.exit(f'{len(miss)} of {len(need)} probability files missing in {PRED} (e.g. {os.path.basename(miss[0])}); {HOW}')
+if miss: sys.exit(f'{len(miss)} of {len(need)} probability files missing in {PRED}: ' + ', '.join(os.path.basename(f) for f in miss) + f'; {HOW}')
 S = np.array([[1. if i == j else (np.exp(-1) if abs(i - j) == 1 else 0.) for j in range(10)] for i in range(10)])
 Q = np.zeros((800, 10)); qid = None; n = 0; gsum = sum(g for g, _ in GROUPS)
 for wf, members in FAMILIES:

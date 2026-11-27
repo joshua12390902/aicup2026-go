@@ -165,7 +165,7 @@
 
 | 檔案 | 說明 |
 |---|---|
-| `harness_anatomy_r6.py` | 2026-11-19: error anatomy of the harness questions for the tables of docs/competition_report.md 6.2 (parameterised copy of experiments/diag_1116/harness_anatomy.py). python -I experiments/diag_1119/harness_anatomy_r6.py … |
+| `harness_anatomy_r6.py` | 2026-11-19: error anatomy of the harness questions for the tables of docs/competition_report.md, chapter 陸 (parameterised copy of experiments/diag_1116/harness_anatomy.py). python -I experiments/diag_1119/harness_anatomy_r6.py … |
 
 ## `queues/`：訓練佇列與先導試驗的腳本（11/18–11/21）
 

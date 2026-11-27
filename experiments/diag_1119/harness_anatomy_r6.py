@@ -1,4 +1,4 @@
-"""2026-11-19: error anatomy of the harness questions for the tables of docs/competition_report.md 6.2 (parameterised copy of experiments/diag_1116/harness_anatomy.py).
+"""2026-11-19: error anatomy of the harness questions for the tables of docs/competition_report.md, chapter 陸 (parameterised copy of experiments/diag_1116/harness_anatomy.py).
   python -I experiments/diag_1119/harness_anatomy_r6.py [IDFILE=data_proc/exp/idnet/oid_t25nbm1L2L.npz] [XTAG=oid_mLr] [OLDXTAG=oid_m12r]
 With the channel: the R5 form (GBM .4 + set .3 + multi-task .3) of XTAG ("new") and of OLDXTAG ("old"); without: GBM .5 + set .5 of the caches without a channel.
 All questions of the three single-colour evaluations (micro), as the original."""

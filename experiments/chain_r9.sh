@@ -9,7 +9,7 @@
 # 4. in parallel with the evaluations: the rebuild on that channel, prefix R -> submission_d1qr2.csv (d1q form, for the precheck against R7's) and submission_d1qr5.csv
 #    (R5 form = the R9 candidate) + precheck
 cd "$(dirname "$0")/.."; export AICUP_PROC=$PWD/data_proc/v11; D=data_proc/exp/idnet; PY="${PYTHON:-python} -I"; FT=t25nbm1L2Y; CT=mYr; PFX=R; O=data_proc/exp/qbig
-until grep -q "R8_BUILT\|R8 not built" runs/chain_r8.out 2>/dev/null; do sleep 120; done; sleep 90; date; echo "the R8 chain has ended"
+until grep -q "R8_BUILT\|R8 not built\|\*\*\*" runs/chain_r8.out 2>/dev/null; do sleep 120; done; sleep 90; date; echo "the R8 chain has ended"
 for q in runs/queue_wr_m2Y_13.out runs/queue_wr_m2Y_24.out; do until grep -q "WR_DONE\|\*\*\*" $q 2>/dev/null; do sleep 120; done; grep -q WR_DONE $q || { echo "*** the network queue $q failed ***"; exit 1; }; done
 for k in 0 1 2 3 4; do [ -f $D/m2Y_fold$k.pt ] && [ -f $D/m1L_fold$k.pt ] || { echo "*** weights of fold $k missing ***"; exit 1; }; done; date; echo "m1L, m2Y: all folds present"
 [ -f $D/oid_$FT.npz ] || MID=m1L,m2Y MID_TTA=4 $PY experiments/idnet_nbfuse.py $FT t2:384:6,t5 2>&1 | grep -v "Warning\|s.enc" > runs/idnet_nbfuse_$FT.out; grep "fusion (half\|unseen target" runs/idnet_nbfuse_$FT.out | cut -c1-330; tail -n 1 runs/idnet_nbfuse_$FT.out | cut -c1-600
