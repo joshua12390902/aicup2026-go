@@ -94,6 +94,7 @@ experiments/                       對手身分通道、harness、各版本的�
   queues/                          辨識網路的訓練佇列
 scripts/                           KataGo 安裝（setup_katago.sh）、最後答案的驗證（verify_final_submission.py）、測試日流程、早期的串接腳本、報告 Word 檔的產生（build_report_docx.py）；另有開發期間的一次性維運腳本（寫死當時的行程編號，不需執行）
 katago/*.cfg  licenses/            KataGo 設定檔；KataGo 程式與網路的授權全文
+LICENSE                            本 repo 程式碼的授權（MIT）
 ```
 
 程式執行時會在根目錄建立 `runs/`（各實驗的設定、模型與執行紀錄）、`data_proc/`、`outputs/` 等資料夾。
@@ -136,3 +137,7 @@ bash scripts/setup_katago.sh      # KataGo v1.18.2 與兩個網路
 - 對手辨識只把匿名棋局連到訓練集的匿名 `player_id`，不涉及任何真實身分。
 - 外部工具（KataGo 引擎與網路、PyTorch、LightGBM 等）的版本、來源、授權與貢獻列在競賽報告（`docs/competition_report.md`）的捌，KataGo 的授權全文在 `licenses/`。
 - 競賽期間 repo 為私有（競賽規則禁止隊伍間共享程式），競賽結束後依報告繳交規定，於 2026-11-27 公開程式碼。
+
+## 授權
+
+本 repo 的程式碼與文件以 MIT 授權釋出（`LICENSE`）。授權範圍不包括：官方競賽資料與由它導出的檔案（依資料條款只能用於本競賽，不在本 repo 內）；KataGo 引擎與網路，依各自的授權（全文在 `licenses/`）；`katago/*.cfg` 改自 KataGo 的設定範例，依 KataGo 的 MIT 授權。
