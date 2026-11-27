@@ -4,7 +4,7 @@
 
 ## 1. 需求
 
-| 項目 | 我們使用的環境 | 說明 |
+| 項目 | 我使用的環境 | 說明 |
 |---|---|---|
 | 作業系統 | Ubuntu 24.04 | KataGo 使用 Linux x64 的 CUDA 版 |
 | GPU | 1 × NVIDIA L40S（48 GB），CUDA 12.6 | KataGo 抽取最多約 20 GB；全局辨識網路 m2 約 14–18 GB；CNN 約 8–13 GB |
@@ -37,7 +37,7 @@ KataGo 使用 PyTorch 安裝的 cuDNN、cuBLAS（`site-packages/nvidia/`），�
 
 ## 4. 只驗證最後一步（不需重新訓練）
 
-最後的答案由 48 個題目模型的測試預測檔混合而成。這些檔案與上傳的答案檔存放在私有的 Hugging Face repo `penyi/aicup2026-go-artifacts`（由競賽資料導出，不公開；主辦單位需要時我們提供存取權限）。下載需要 `huggingface_hub`（`pip install huggingface_hub`，提供 `hf` 指令）。取得權限後只需下載約 5 MB：
+最後的答案由 48 個題目模型的測試預測檔混合而成。這些檔案與上傳的答案檔存放在私有的 Hugging Face repo `penyi/aicup2026-go-artifacts`（由競賽資料導出，不公開；主辦單位需要時我提供存取權限）。下載需要 `huggingface_hub`（`pip install huggingface_hub`，提供 `hf` 指令）。取得權限後只需下載約 5 MB：
 
 ```bash
 hf auth login
@@ -48,7 +48,7 @@ hf download penyi/aicup2026-go-artifacts --local-dir . \
 python -I scripts/verify_final_submission.py
 ```
 
-`verify_final_submission.py` 依最後版本的混合權重（`experiments/make_blend_w3.py`）由 48 個檔重組答案，與上傳的檔案逐題比對。我們在一個只放了程式碼與這些下載檔的全新目錄中照此執行，800 題全部相同（上傳檔 md5 `deb01d1e4e8650f150517933ba86736c`）。
+`verify_final_submission.py` 依最後版本的混合權重（`experiments/make_blend_w3.py`）由 48 個檔重組答案，與上傳的檔案逐題比對。我在一個只放了程式碼與這些下載檔的全新目錄中照此執行，800 題全部相同（上傳檔 md5 `deb01d1e4e8650f150517933ba86736c`）。
 
 ## 5. 從保存的權重與特徵接續
 
@@ -63,7 +63,7 @@ while IFS=$'\t' read -r link target; do ln -sfn "$target" "$link"; done < SYMLIN
 
 ## 6. 從頭重現
 
-建置鏈是開發期間逐版累積的，從頭重現要依序重跑各版本；我們沒有在另一台機器上從頭重跑整條流程（約 150 GPU 小時），最後一步已在全新目錄中驗證（第 4 節）。
+建置鏈是開發期間逐版累積的，從頭重現要依序重跑各版本；我沒有在另一台機器上從頭重跑整條流程（約 150 GPU 小時），最後一步已在全新目錄中驗證（第 4 節）。
 
 各步驟依序執行，括號內是 `docs/RUNBOOK.md` 裡對應的小節（參數與當時的說明）。串接腳本靠前一步紀錄檔裡的完成標記等待，所以紀錄檔照下面的檔名輸出；全部的等待條件列在本節最後的表。第 3 步起的指令假設已 `export AICUP_PROC=$PWD/data_proc/v11`（shell 腳本會自己設定）。
 
@@ -73,7 +73,7 @@ while IFS=$'\t' read -r link target; do ln -sfn "$target" "$link"; done < SYMLIN
    python -I src/make_split.py                                     # 15% 驗證玩家與模擬題 → data_proc/split.npz
    python -I src/parse_sgf.py --raw data_raw/v11/training --out data_proc/v11 && cp data_proc/split.npz data_proc/v11/
    ```
-   開發初期先用過資料集 v1.0，它的下載網址已失效。v1.1 只多了讓子標記、列順序相同；我們確認過由 v1.1 切出的驗證玩家與模擬題，和當時的 `split.npz` 逐元素相同。
+   開發初期先用過資料集 v1.0，它的下載網址已失效。v1.1 只多了讓子標記、列順序相同；我確認過由 v1.1 切出的驗證玩家與模擬題，和當時的 `split.npz` 逐元素相同。
 2. **訓練棋局的 KataGo 特徵：A、B 輪與固定對稱重抽**（RUNBOOK §3）。
    ```bash
    mkdir -p logs data_proc/exp
@@ -164,7 +164,7 @@ while IFS=$'\t' read -r link target; do ln -sfn "$target" "$link"; done < SYMLIN
 
 成本：KataGo 分析約 45 小時，CNN 約 6 小時，辨識網路約 80–90 GPU 小時，四條建置鏈各約 3.5–4 小時。
 
-從頭重跑的結果會非常接近、但不一定逐題相同：KataGo 的隨機對稱抽取不受我們的種子控制，GPU 上的神經網路訓練也不保證逐位元相同（競賽報告柒的最後一段）。要得到與上傳檔完全相同的答案，請用第 5 節保存的特徵與權重。
+從頭重跑的結果會非常接近、但不一定逐題相同：KataGo 的隨機對稱抽取不受我的種子控制，GPU 上的神經網路訓練也不保證逐位元相同（競賽報告柒的最後一段）。要得到與上傳檔完全相同的答案，請用第 5 節保存的特徵與權重。
 
 **串接腳本的等待條件。** 腳本以 `until` 迴圈等待前一步的紀錄檔出現完成標記（或等某個檔案出現）。重現時照表把輸出導到這些檔名（上面的指令已照做），或在對應步驟完成後寫入標記，或刪掉與重現無關的等待行。
 
